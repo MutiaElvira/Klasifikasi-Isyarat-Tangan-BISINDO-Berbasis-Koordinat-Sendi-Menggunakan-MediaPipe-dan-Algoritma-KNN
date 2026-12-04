@@ -1,0 +1,11 @@
+# Virtual environment & cache Python
+venv/
+__pycache__/
+*.py[cod]
+
+# Dataset foto mentah (1,21 GB) disimpan secara lokal
+dataset/
+
+# Berkas sistem
+.DS_Store
+Thumbs.db
