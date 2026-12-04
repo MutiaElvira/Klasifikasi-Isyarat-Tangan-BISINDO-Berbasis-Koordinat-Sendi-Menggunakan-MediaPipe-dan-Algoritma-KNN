@@ -18,8 +18,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--model",
         type=str,
-        default="knn_bisindo.joblib",
-        help="Berkas model KNN joblib (default: knn_bisindo.joblib).",
+        default="output/knn_bisindo.joblib",
+        help="Berkas model KNN joblib (default: output/knn_bisindo.joblib).",
     )
     parser.add_argument(
         "--cam",

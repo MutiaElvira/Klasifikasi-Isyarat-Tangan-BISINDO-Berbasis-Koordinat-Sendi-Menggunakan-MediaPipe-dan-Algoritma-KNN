@@ -3,8 +3,13 @@ venv/
 __pycache__/
 *.py[cod]
 
-# Dataset foto mentah (1,21 GB) disimpan secara lokal
+# Dataset foto mentah disimpan secara lokal
 dataset/
+
+# Berkas Excel/PDF lokal & file sementara
+*.xlsx
+*.pdf
+~$*
 
 # Berkas sistem
 .DS_Store

@@ -31,26 +31,32 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--input",
         type=str,
-        default="landmarks.csv",
-        help="Berkas CSV fitur landmark (default: landmarks.csv).",
+        default="output/landmarks.csv",
+        help="Berkas CSV fitur landmark (default: output/landmarks.csv).",
     )
     parser.add_argument(
         "--model",
         type=str,
-        default="knn_bisindo.joblib",
-        help="Berkas keluaran model joblib (default: knn_bisindo.joblib).",
+        default="output/knn_bisindo.joblib",
+        help="Berkas keluaran model joblib (default: output/knn_bisindo.joblib).",
     )
     parser.add_argument(
         "--cm-csv",
         type=str,
-        default="confusion_matrix.csv",
-        help="Berkas keluaran confusion matrix CSV (default: confusion_matrix.csv).",
+        default="output/confusion_matrix.csv",
+        help="Berkas keluaran confusion matrix CSV (default: output/confusion_matrix.csv).",
     )
     parser.add_argument(
         "--cm-png",
         type=str,
-        default="confusion_matrix.png",
-        help="Berkas keluaran gambar confusion matrix PNG (default: confusion_matrix.png).",
+        default="output/confusion_matrix.png",
+        help="Berkas keluaran gambar confusion matrix PNG (default: output/confusion_matrix.png).",
+    )
+    parser.add_argument(
+        "--cv-csv",
+        type=str,
+        default="output/cv_results.csv",
+        help="Berkas keluaran tabel evaluasi GridSearchCV (default: output/cv_results.csv).",
     )
     return parser.parse_args()
 
@@ -63,6 +69,8 @@ def save_confusion_matrix(
     png_path: Path,
 ) -> None:
     """Menyimpan confusion matrix ke format CSV dan gambar PNG."""
+    csv_path.parent.mkdir(parents=True, exist_ok=True)
+    png_path.parent.mkdir(parents=True, exist_ok=True)
     cm = confusion_matrix(y_true, y_pred, labels=labels)
     cm_df = pd.DataFrame(cm, index=labels, columns=labels)
     cm_df.to_csv(csv_path, index=True)
@@ -83,6 +91,7 @@ def train_and_evaluate(
     model_path: Path,
     cm_csv_path: Path,
     cm_png_path: Path,
+    cv_csv_path: Path = None,
 ) -> dict:
     """Menjalankan pipeline split, GridSearchCV, evaluasi, dan penyimpanan model."""
     df = pd.read_csv(input_csv)
@@ -146,7 +155,23 @@ def train_and_evaluate(
     save_confusion_matrix(y_test, y_pred, present_labels, cm_csv_path, cm_png_path)
     print(f"Confusion matrix disimpan ke: {cm_csv_path} dan {cm_png_path}")
 
+    if cv_csv_path is not None:
+        cv_csv_path.parent.mkdir(parents=True, exist_ok=True)
+        cv_df = pd.DataFrame(
+            {
+                "n_neighbors": grid.cv_results_["param_knn__n_neighbors"],
+                "metric": grid.cv_results_["param_knn__metric"],
+                "weights": grid.cv_results_["param_knn__weights"],
+                "mean_cv_accuracy": grid.cv_results_["mean_test_score"],
+                "std_cv_accuracy": grid.cv_results_["std_test_score"],
+                "rank": grid.cv_results_["rank_test_score"],
+            }
+        ).sort_values(["n_neighbors", "metric", "weights"])
+        cv_df.to_csv(cv_csv_path, index=False)
+        print(f"Tabel hasil GridSearchCV disimpan ke: {cv_csv_path}")
+
     # Latih ulang model terbaik pada seluruh data sebelum disimpan
+    model_path.parent.mkdir(parents=True, exist_ok=True)
     final_model = clone(grid.best_estimator_)
     final_model.fit(X, y)
     joblib.dump(final_model, model_path)
@@ -167,6 +192,7 @@ def main() -> None:
         model_path=Path(args.model),
         cm_csv_path=Path(args.cm_csv),
         cm_png_path=Path(args.cm_png),
+        cv_csv_path=Path(args.cv_csv),
     )
 
 
