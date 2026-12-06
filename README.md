@@ -23,7 +23,7 @@ Sistem ini dirancang agar ringan dan bisa dijalankan langsung di laptop biasa ta
 
 ## Hasil Eksperimen
 
-- **Dataset awal:** 1.368 foto `.jpg` (dikumpulkan mandiri oleh 8 partisipan).
+- **Dataset awal:** 1.368 foto `.jpg` (dikumpulkan mandiri oleh 12 partisipan).
 - **Penyaringan kualitas deteksi:** 423 sampel bersih lolos ke `output/landmarks.csv` (639 foto gagal deteksi karena tangan terpotong/terlalu dekat, 306 foto jumlah tangannya tidak sesuai aturan kelas).
 - **Split data:** 80% latih (338 sampel) / 20% uji (85 sampel) secara stratified (`random_state=42`).
 - **Parameter terbaik (`GridSearchCV`):** `K = 1`, metrik `euclidean`, bobot `uniform`.
