@@ -43,6 +43,7 @@ pepol-bisindo/
     confusion_matrix.csv    # Matriks kebingungan 11x11
     confusion_matrix.png    # Heatmap confusion matrix
     knn_bisindo.joblib      # Model KNN final siap demo
+    realtime_log.csv        # Log hasil prediksi per frame saat demo (otomatis dibuat)
   features.py               # Modul ekstraksi fitur 128 dimensi
   capture_dataset.py        # Pengambilan dataset langsung dari webcam
   extract_landmarks.py      # Ekstraksi & filter foto dataset menjadi CSV
@@ -65,8 +66,8 @@ pip install -r requirements.txt
 Urutan pemakaian:
 
 ```powershell
-# 1. Ambil foto dataset lewat webcam (SPASI = simpan, a = auto 0,3 detik, q = keluar)
-python capture_dataset.py --label A --target 180
+# 1. Ambil foto dataset lewat webcam (SPASI = simpan, a = auto timer 3 detik, q = keluar)
+python capture_dataset.py --label A --target 180 --interval 3.0
 
 # 2. Ekstrak landmark dan filter jumlah tangan ke output/landmarks.csv
 python extract_landmarks.py
@@ -74,7 +75,7 @@ python extract_landmarks.py
 # 3. Latih model KNN dan simpan hasil evaluasi ke folder output/
 python train_knn.py
 
-# 4. Jalankan demo real-time lewat webcam (tekan q untuk keluar)
+# 4. Jalankan demo real-time lewat webcam (tekan q untuk keluar; log ke output/realtime_log.csv)
 python realtime_demo.py
 ```
 

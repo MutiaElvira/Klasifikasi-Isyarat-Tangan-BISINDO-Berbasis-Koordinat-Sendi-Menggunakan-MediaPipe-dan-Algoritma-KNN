@@ -488,6 +488,131 @@ def build_k_eval_sheet(wb: openpyxl.Workbook, cv_csv: Path) -> None:
         ws.column_dimensions[get_column_letter(idx)].width = w
 
 
+def build_normalization_sheet(wb: openpyxl.Workbook) -> None:
+    """Membuat Sheet Normalisasi Fitur: asal angka kolom f0..f127 dari koordinat mentah."""
+    ws = wb.create_sheet(title="Normalisasi Fitur")
+
+    ws["A1"] = "SIMULASI MANUAL: BAGAIMANA KOLOM CSV (f0..f127) DIHASILKAN"
+    ws["A1"].font = Font(bold=True, size=13, color="1F4E78")
+    ws["A2"] = (
+        "Menunjukkan langkah normalisasi dari koordinat mentah MediaPipe menjadi angka di landmarks.csv "
+        "(dikurangi titik pergelangan lalu dibagi skala jarak terjauh pada bidang x-y)."
+    )
+    ws["A2"].font = Font(italic=True, size=10)
+
+    # Bagian A: 1 Tangan
+    ws["A4"] = "A. SIMULASI NORMALISASI 1 TANGAN (Contoh 3 Titik Sendi)"
+    ws["A4"].font = Font(bold=True, size=11)
+
+    headers_a = [
+        "Titik Sendi",
+        "x mentah",
+        "y mentah",
+        "z mentah",
+        "x' (x - x0)",
+        "y' (y - y0)",
+        "z' (z - z0)",
+        "Jarak XY",
+        "f_x (Akhir)",
+        "f_y (Akhir)",
+        "f_z (Akhir)",
+        "Kolom di CSV",
+    ]
+    for col_idx, h in enumerate(headers_a, start=1):
+        _style_header(ws.cell(row=5, column=col_idx, value=h))
+
+    sample_pts = [
+        ("Sendi 0 (Pergelangan)", 0.40, 0.80, 0.00, "f0, f1, f2"),
+        ("Sendi 1 (Pangkal Jempol)", 0.46, 0.72, -0.02, "f3, f4, f5"),
+        ("Sendi 12 (Ujung Tengah)", 0.52, 0.40, -0.04, "f36, f37, f38"),
+    ]
+    for idx, (name, x, y, z, csv_cols) in enumerate(sample_pts):
+        r = 6 + idx
+        ws.cell(row=r, column=1, value=name)
+        for c_off, val in enumerate((x, y, z), start=2):
+            cell = ws.cell(row=r, column=c_off, value=val)
+            cell.number_format = "0.0000"
+
+        # Langkah 1: Kurangi koordinat Sendi 0 ($B$6, $C$6, $D$6)
+        for c_off, raw_let in enumerate(("B", "C", "D"), start=5):
+            c = ws.cell(row=r, column=c_off, value=f"={raw_let}{r}-${raw_let}$6")
+            c.number_format = "0.0000"
+
+        # Langkah 2: Jarak XY dari pergelangan
+        d_cell = ws.cell(row=r, column=8, value=f"=SQRT(E{r}^2+F{r}^2)")
+        d_cell.number_format = "0.0000"
+
+        # Langkah 3: Bagi dengan Skala ($B$10) -> angka akhir di landmarks.csv
+        for c_off, rel_let in enumerate(("E", "F", "G"), start=9):
+            fc = ws.cell(row=r, column=c_off, value=f"={rel_let}{r}/$B$10")
+            fc.number_format = "0.0000"
+            fc.font = Font(bold=True, color="006100")
+
+        ws.cell(row=r, column=12, value=csv_cols).alignment = Alignment(horizontal="center")
+
+    _apply_border(ws, 5, 8, 1, 12)
+
+    ws.cell(row=10, column=1, value="Skala Tangan (MAX Jarak XY)").font = Font(bold=True)
+    scale_cell = ws.cell(row=10, column=2, value='=IF(MAX(H6:H8)<1E-6,1,MAX(H6:H8))')
+    scale_cell.number_format = "0.0000"
+    scale_cell.font = Font(bold=True, color="1F4E78")
+    _apply_border(ws, 10, 10, 1, 2)
+
+    # Bagian B: 2 Tangan (f126 & f127)
+    ws["A12"] = "B. SIMULASI FITUR f126 & f127 (SELISIH PERGELANGAN 2 TANGAN)"
+    ws["A12"].font = Font(bold=True, size=11)
+    headers_b = ["Tangan (Urut Kiri -> Kanan)", "x Pergelangan", "y Pergelangan", "Skala Tangan"]
+    for col_idx, h in enumerate(headers_b, start=1):
+        _style_header(ws.cell(row=13, column=col_idx, value=h), fill_hex="2F5597")
+
+    hands_data = [
+        ("Tangan 1 (Kiri di gambar)", 0.30, 0.70, 0.25),
+        ("Tangan 2 (Kanan di gambar)", 0.65, 0.72, 0.27),
+    ]
+    for idx, (h_name, hx, hy, hs) in enumerate(hands_data):
+        r = 14 + idx
+        ws.cell(row=r, column=1, value=h_name)
+        for c_off, val in enumerate((hx, hy, hs), start=2):
+            c = ws.cell(row=r, column=c_off, value=val)
+            c.number_format = "0.0000"
+    _apply_border(ws, 13, 15, 1, 4)
+
+    ws.cell(row=16, column=1, value="Rata-rata Skala (avg_scale)").font = Font(bold=True)
+    avg_c = ws.cell(row=16, column=2, value="=AVERAGE(D14:D15)")
+    avg_c.number_format = "0.0000"
+
+    ws.cell(row=17, column=1, value="f126 = dx ternormalisasi").font = Font(bold=True)
+    dx_c = ws.cell(row=17, column=2, value="=(B15-B14)/B16")
+    dx_c.number_format = "0.0000"
+    dx_c.font = Font(bold=True, color="006100")
+
+    ws.cell(row=18, column=1, value="f127 = dy ternormalisasi").font = Font(bold=True)
+    dy_c = ws.cell(row=18, column=2, value="=(C15-C14)/B16")
+    dy_c.number_format = "0.0000"
+    dy_c.font = Font(bold=True, color="006100")
+    _apply_border(ws, 16, 18, 1, 2)
+
+    # Bagian C: Peta 128 kolom
+    ws["A20"] = "C. PETA INDEKS 128 KOLOM FITUR DI landmarks.csv"
+    ws["A20"].font = Font(bold=True, size=11)
+    for col_idx, h in enumerate(["Rentang Kolom", "Isi Data", "Catatan 1 Tangan vs 2 Tangan"], start=1):
+        _style_header(ws.cell(row=21, column=col_idx, value=h))
+    map_rows = [
+        ("f0 .. f62 (63 kolom)", "21 sendi × (x, y, z) Tangan 1 (Kiri)", "Selalu terisi (sendi ke-i = f{3i}, f{3i+1}, f{3i+2})"),
+        ("f63 .. f125 (63 kolom)", "21 sendi × (x, y, z) Tangan 2 (Kanan)", "Diisi 0.0 semua jika huruf 1 tangan (C, E, I, L)"),
+        ("f126 .. f127 (2 kolom)", "Selisih pergelangan (dx, dy) / avg_scale", "Diisi 0.0 jika huruf 1 tangan (C, E, I, L)"),
+    ]
+    for idx, row_vals in enumerate(map_rows):
+        r = 22 + idx
+        for c_off, val in enumerate(row_vals, start=1):
+            ws.cell(row=r, column=c_off, value=val)
+    _apply_border(ws, 21, 24, 1, 3)
+
+    widths = [28, 14, 14, 14, 13, 13, 13, 12, 13, 13, 13, 16]
+    for idx, w in enumerate(widths, start=1):
+        ws.column_dimensions[get_column_letter(idx)].width = w
+
+
 def main() -> None:
     args = parse_args()
     out_path = Path(args.output)
@@ -497,6 +622,7 @@ def main() -> None:
     build_knn_sheet(wb, Path(args.landmarks))
     build_k_eval_sheet(wb, Path(args.cv_csv))
     verify_info = build_metrics_sheet(wb, Path(args.cm_csv))
+    build_normalization_sheet(wb)
     wb.save(out_path)
 
     print(f"Berkas Excel berhasil dibuat: {out_path}")
