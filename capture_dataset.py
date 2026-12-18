@@ -43,6 +43,12 @@ def parse_args() -> argparse.Namespace:
         default=0,
         help="Indeks kamera webcam OpenCV (default: 0).",
     )
+    parser.add_argument(
+        "--output-dir",
+        type=str,
+        default="dataset",
+        help="Folder induk penyimpanan foto hasil tangkapan (default: dataset).",
+    )
     return parser.parse_args()
 
 
@@ -131,7 +137,8 @@ class CaptureApp:
         self.last_can_save = False
         self.after_id: str | None = None
 
-        self.output_dir = Path("dataset") / init_label
+        self.base_output_dir = Path(args.output_dir)
+        self.output_dir = self.base_output_dir / init_label
         self.output_dir.mkdir(parents=True, exist_ok=True)
         self.folder_count = count_existing_jpg(self.output_dir)
 
@@ -386,7 +393,7 @@ class CaptureApp:
     def _on_label_change(self, _event=None) -> None:
         """Memperbarui folder target saat mengganti huruf dan mengembalikan fokus."""
         label = self.label_var.get().strip().upper()
-        self.output_dir = Path("dataset") / label
+        self.output_dir = self.base_output_dir / label
         self.output_dir.mkdir(parents=True, exist_ok=True)
         self.folder_count = count_existing_jpg(self.output_dir)
         self.auto_mode = False
@@ -546,7 +553,7 @@ class CaptureApp:
         self.auto_mode = False
         self._refresh_gallery()
         self.lbl_status.config(
-            text=f"Berhasil menyimpan {count} foto ke dataset/{label}/ (Total: {self.folder_count})",
+            text=f"Berhasil menyimpan {count} foto ke {self.output_dir}/ (Total: {self.folder_count})",
             fg="#4ADE80",
         )
 

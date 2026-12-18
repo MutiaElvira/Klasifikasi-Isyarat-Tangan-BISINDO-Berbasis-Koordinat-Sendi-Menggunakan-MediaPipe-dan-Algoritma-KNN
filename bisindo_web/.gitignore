@@ -1,0 +1,12 @@
+# Python local virtualenv & cache
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.eval_cache.json
+
+# Node / Svelte dependencies & dev cache
+frontend/node_modules/
+node_modules/
+.vite/
+*.local

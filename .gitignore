@@ -3,12 +3,17 @@ venv/
 __pycache__/
 *.py[cod]
 
-# Dataset foto mentah disimpan secara lokal
+# Dataset foto mentah & arsip zip disimpan secara lokal
 dataset/
+dataset_filter/
+dataset_tambahan/
+*.zip
 
-# Berkas Excel/PDF lokal & file sementara
+# Berkas Excel/PDF/PPT lokal, log demo, & file sementara
 *.xlsx
 *.pdf
+*.pptx
+output/realtime_log.csv
 ~$*
 
 # Berkas sistem
